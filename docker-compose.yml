@@ -1,0 +1,118 @@
+services:
+  app:
+    env_file: .env
+    build: .
+    container_name: geo-app
+    ports:
+      - "8080:8080"
+    networks:
+      - geo-network
+    depends_on:
+      db:
+        condition: service_healthy
+      rpc-server:
+        condition: service_healthy
+      jsonrpc-server:
+        condition: service_healthy
+      grpc-server:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-postgres}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-yourpassword}
+      RPC_TYPE: ${RPC_TYPE:-grpc}
+      RPC_SERVER_ADDR: rpc-server:1234
+      JSONRPC_SERVER_ADDR: jsonrpc-server:8081
+      GRPC_SERVER_ADDR: grpc-server:50051
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8080/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  db:
+    image: postgres:13-alpine
+    container_name: geo-db
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-yourpassword}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_DB: ${DB_NAME:-postgres}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    networks:
+      - geo-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  rpc-server:
+    build:
+      context: .
+      dockerfile: server/rpc_server/Dockerfile
+    container_name: geo-rpc
+    environment:
+      DADATA_API_KEY: ${DADATA_API_KEY}
+      DADATA_SECRET_KEY: ${DADATA_SECRET_KEY}
+      RPC_TYPE: ${RPC_TYPE}
+    networks:
+      - geo-network
+    ports:
+      - "1234:1234"
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "nc", "-z", "localhost", "1234" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  jsonrpc-server:
+    build:
+      context: .
+      dockerfile: server/jsonrpc_server/Dockerfile
+    container_name: geo-jsonrpc
+    environment:
+      DADATA_API_KEY: ${DADATA_API_KEY}
+      DADATA_SECRET_KEY: ${DADATA_SECRET_KEY}
+    networks:
+      - geo-network
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "nc", "-z", "localhost", "8081" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  grpc-server:
+    build:
+      context: .
+      dockerfile: server/grpc_server/Dockerfile
+    container_name: geo-grpc
+    environment:
+      DADATA_API_KEY: ${DADATA_API_KEY}
+      DADATA_SECRET_KEY: ${DADATA_SECRET_KEY}
+    networks:
+      - geo-network
+    ports:
+      - "50051:50051"
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "nc", "-z", "localhost", "50051" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+networks:
+  geo-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

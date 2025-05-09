@@ -1,0 +1,262 @@
+basePath: /
+definitions:
+  models.Address:
+    properties:
+      city:
+        type: string
+      house:
+        type: string
+      lat:
+        type: string
+      lon:
+        type: string
+      street:
+        type: string
+    type: object
+  models.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  models.RequestAddressGeocode:
+    properties:
+      lat:
+        type: string
+      lng:
+        type: string
+    type: object
+  models.RequestAddressSearch:
+    properties:
+      query:
+        type: string
+    type: object
+  models.ResponseAddress:
+    properties:
+      addresses:
+        items:
+          $ref: '#/definitions/models.Address'
+        type: array
+    type: object
+  models.User:
+    properties:
+      deleted_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  models.UserResponse:
+    properties:
+      id:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: API для поиска адресов и геокодирования.
+  title: Geo API
+  version: "1.0"
+paths:
+  /api:
+    get:
+      consumes:
+      - application/json
+      description: Returns a simple message
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+      summary: Test endpoint
+  /api/address/geocode:
+    post:
+      consumes:
+      - application/json
+      description: Возвращает адреса по географическим координатам (широта/долгота)
+      parameters:
+      - description: Координаты для поиска
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/models.RequestAddressGeocode'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Успешный ответ
+          schema:
+            $ref: '#/definitions/models.ResponseAddress'
+        "400":
+          description: Невалидные координаты
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Ошибка сервера
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Обратное геокодирование
+      tags:
+      - Геоданные
+  /api/address/search:
+    post:
+      consumes:
+      - application/json
+      description: Возвращает список адресов по строке запроса, используя внешний
+        геосервис
+      parameters:
+      - description: Параметры поиска
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/models.RequestAddressSearch'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Успешный ответ
+          schema:
+            $ref: '#/definitions/models.ResponseAddress'
+        "400":
+          description: Невалидный запрос
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Ошибка сервера
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Поиск адреса
+      tags:
+      - Геоданные
+  /api/users:
+    get:
+      consumes:
+      - application/json
+      description: Получает список пользователей
+      parameters:
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      - description: Offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.User'
+        "500":
+          description: Ошибка сервера
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Получение списка пользователей
+    post:
+      consumes:
+      - application/json
+      description: Создает нового пользователя в БД
+      parameters:
+      - description: User data
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/models.User'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.UserResponse'
+        "400":
+          description: Неверный запрос
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Ошибка сервера
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Создание нового пользователя
+    put:
+      consumes:
+      - application/json
+      description: Обновляет пользователя по id
+      parameters:
+      - description: Updated user
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/models.User'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.User'
+        "400":
+          description: Неверный запрос
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Ошибка сервера
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Обновление пользователя
+  /api/users/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Удаляет пользователя по id
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.UserResponse'
+        "404":
+          description: Пользователь не найден
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Удаление пользователя
+    get:
+      consumes:
+      - application/json
+      description: Получает пользователя по id
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.User'
+        "404":
+          description: Пользователь не найден
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Получение пользователя по id
+swagger: "2.0"
